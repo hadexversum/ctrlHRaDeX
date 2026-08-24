@@ -123,6 +123,7 @@ app_server <- function(input, output, session) {
                       kin_dat = kin_dat,
                       fit_params = fit_params, 
                       hires_dat = hires_dat,
+                      rec_uc_rmse_dat = rec_uc_rmse_dat,
                       settings = settings)
   
   mod_overview_server("overview",
@@ -130,6 +131,25 @@ app_server <- function(input, output, session) {
                       kin_dat = kin_dat,
                       fit_params = fit_params, 
                       hires_dat = hires_dat, 
+                      rec_uc_dat = rec_uc_dat,
+                      rec_uc_rmse_dat = rec_uc_rmse_dat,
                       settings = settings)
+  
+  rec_uc_dat <- reactive({
+    
+    HRaDeX::create_uc_from_hires_dataset(kin_dat(),
+                                         fit_params(),
+                                         fractional = settings()[["is_fractional"]],
+                                         hires_method = settings()[["agg_method"]])
+    
+    
+    
+  })
+  
+  rec_uc_rmse_dat <- reactive({
+    
+    HRaDeX::calculate_recovered_uc_rmse(rec_uc_dat(), sort = "ID")
+    
+  })
   
 }

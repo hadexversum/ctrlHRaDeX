@@ -21,7 +21,7 @@ mod_overview_ui <- function(id) {
 #' overview Server Functions
 #'
 #' @noRd 
-mod_overview_server <- function(id, kin_dat, hires_dat, fit_params, settings, fit_state){
+mod_overview_server <- function(id, kin_dat, hires_dat, fit_params, settings, fit_state, rec_uc_dat, rec_uc_rmse_dat){
   moduleServer(id, function(input, output, session){
     ns <- session$ns
     
@@ -56,27 +56,27 @@ mod_overview_server <- function(id, kin_dat, hires_dat, fit_params, settings, fi
                               dat = nice_hires_dat)
     
     
-    rec_uc_dat_alpha <- reactive({
-      
-      HRaDeX::create_uc_from_hires_dataset(kin_dat(),
-                                           fit_params(),
-                                           fractional = settings()[["is_fractional"]],
-                                           hires_method = settings()[["agg_method"]])
-      
-  
+    # rec_uc_dat_alpha <- reactive({
+    #   
+    #   HRaDeX::create_uc_from_hires_dataset(kin_dat(),
+    #                                        fit_params(),
+    #                                        fractional = settings()[["is_fractional"]],
+    #                                        hires_method = settings()[["agg_method"]])
+    #   
+    # 
+    # 
+    # })
+    # 
+    # rec_uc_rmse_dat_alpha <- reactive({
+    #   
+    #   HRaDeX::calculate_recovered_uc_rmse(rec_uc_dat_alpha(), sort = "ID")
+    # 
+    # })
     
-    })
-    
-    rec_uc_rmse_dat_alpha <- reactive({
-      
-      HRaDeX::calculate_recovered_uc_rmse(rec_uc_dat_alpha(), sort = "ID")
-    
-    })
-    
-    rmse_mean <- reactive({ mean(rec_uc_rmse_dat_alpha()[["rmse"]], na.rm = TRUE) })
+    rmse_mean <- reactive({ mean(rec_uc_rmse_dat()[["rmse"]], na.rm = TRUE) })
     
     
-    rmse_median <- reactive({ median(rec_uc_rmse_dat_alpha()[["rmse"]], na.rm = TRUE) })
+    rmse_median <- reactive({ median(rec_uc_rmse_dat()[["rmse"]], na.rm = TRUE) })
     
     output[["rmse_stat"]] <- renderText({
       
@@ -87,7 +87,7 @@ mod_overview_server <- function(id, kin_dat, hires_dat, fit_params, settings, fi
     
     rmse_plot <- reactive({
       
-      HRaDeX::plot_recovered_uc_coverage(rec_uc_rmse_dat_alpha(), 
+      HRaDeX::plot_recovered_uc_coverage(rec_uc_rmse_dat(), 
                                          interactive = TRUE,
                                          style = "coverage") +
                labs(title = paste0("RMSE of recovered UC for ", fit_state(), " state"))
@@ -101,14 +101,14 @@ mod_overview_server <- function(id, kin_dat, hires_dat, fit_params, settings, fi
     
     nicer_rmse_dat <- reactive({
       
-      mutate(rec_uc_rmse_dat_alpha(), 
+      mutate(rec_uc_rmse_dat(), 
              rmse = round(rmse, 6))
     })
 
     output[["histogram"]] <- ggiraph::renderGirafe({
       
       
-      girafe(ggobj = ggplot(rec_uc_rmse_dat_alpha(), aes(rmse)) +
+      girafe(ggobj = ggplot(rec_uc_rmse_dat(), aes(rmse)) +
                geom_histogram())
     })
     

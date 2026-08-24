@@ -11,6 +11,7 @@ mod_peptides_ui <- function(id) {
   ns <- NS(id)
   tagList(
     DT::dataTableOutput(ns("peptide_list")),
+    p("Remember that there is logarithm on the time axis!"),
     ggiraph::girafeOutput(ns("peptide_uc"), width = "80%"),
     DT::dataTableOutput(ns("peptide_fit_params")),
     DT::dataTableOutput(ns("peptide_uc_values"))
@@ -21,14 +22,20 @@ mod_peptides_ui <- function(id) {
 #' peptides Server Functions
 #'
 #' @noRd 
-mod_peptides_server <- function(id, kin_dat, fit_params, settings, hires_dat){
+mod_peptides_server <- function(id, kin_dat, fit_params, settings, hires_dat, rec_uc_rmse_dat){
   moduleServer(id, function(input, output, session){
     ns <- session$ns
  
     
     peptide_list <- reactive({
       
-      unique(select(kin_dat(), Sequence, Start, End))
+      unique(select(kin_dat(), Sequence, Start, End)) %>%
+        merge(rec_uc_rmse_dat(), all.x = TRUE) %>%
+        select(-ID, -State) %>%
+        mutate(rmse = round(rmse, 6)) %>%
+        arrange(Start, End)
+      
+      
       
     })
     
@@ -85,13 +92,16 @@ mod_peptides_server <- function(id, kin_dat, fit_params, settings, hires_dat){
       
       validate(need(!is.null(input[["peptide_list_rows_selected"]]), "Select peptide to see its uptake curve."))
       
-      HRaDeX::plot_recreated_uc(fit_dat = pep_kin_dat(),
+      plt <- HRaDeX::plot_recreated_uc(fit_dat = pep_kin_dat(),
                                 fit_values = peptide_fit_params(),
                                 recreated_fit_values = peptide_recovered_fit_params(),
                                 hires_method = settings()[["agg_method"]],
-                                if_girafe = TRUE, 
+                                if_girafe = FALSE, 
                                 fractional = settings()[["is_fractional"]],
-                                interactive = TRUE)
+                                interactive = TRUE) +
+        ggplot2::ylim(c(0, 1.25))
+      
+      ggiraph::girafe(ggobj = plt)
       
     })
     
