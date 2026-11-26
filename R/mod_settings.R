@@ -23,7 +23,7 @@ mod_settings_ui <- function(id) {
                   value = TRUE),
     selectInput(input = ns("agg_method"),
                 label = "Select method of aggregation",
-                choices = c("shortest", "weighted"),
+                choices = c("shortest", "weighted", "weighted_by_rss", "weighted_by_log_rss"),
                 selected = "weighted")
  
   )
